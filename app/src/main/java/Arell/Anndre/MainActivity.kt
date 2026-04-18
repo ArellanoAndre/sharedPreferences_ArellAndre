@@ -3,45 +3,57 @@ package Arell.Anndre
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import Arell.Anndre.ui.theme.SharedPreferences_ArellAndreTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import data.CarritoManager
+import data.CarritoScreen
+import data.LoginScreen
+import data.PreferenceManager
+import data.TiendaScreen
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+
+        val prefs = PreferenceManager(this)
+        val carritoManager = CarritoManager(this)
+
         setContent {
-            SharedPreferences_ArellAndreTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+
+            var screen by remember {
+                mutableStateOf(if (prefs.isLoggedIn()) "TIENDA" else "LOGIN")
+            }
+
+            var carrito by remember {
+                mutableStateOf(carritoManager.obtenerCarrito())
+            }
+
+            when (screen) {
+
+                "LOGIN" -> LoginScreen {
+                    prefs.saveLoginStatus(true)
+                    screen = "TIENDA"
                 }
+
+                "TIENDA" -> TiendaScreen(
+                    carrito,
+                    onAdd = {
+                        carrito.add(it)
+                        carritoManager.guardarCarrito(carrito)
+                    },
+                    onCarrito = { screen = "CARRITO" }
+                )
+
+                "CARRITO" -> CarritoScreen(
+                    carrito,
+                    onBack = { screen = "TIENDA" }
+                )
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    SharedPreferences_ArellAndreTheme {
-        Greeting("Android")
     }
 }
